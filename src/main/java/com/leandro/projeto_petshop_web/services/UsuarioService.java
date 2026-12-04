@@ -5,6 +5,7 @@ import com.leandro.projeto_petshop_web.database.model.UsuarioEntity;
 import com.leandro.projeto_petshop_web.database.repository.ServicoRepository;
 import com.leandro.projeto_petshop_web.database.repository.UsuarioRepository;
 import com.leandro.projeto_petshop_web.dto.UsuarioDto;
+import com.leandro.projeto_petshop_web.exception.BadRequestException;
 import com.leandro.projeto_petshop_web.exception.UsuarioNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -35,8 +37,14 @@ public class UsuarioService {
 
      */
 
-    public UsuarioDto updateUsuario(UsuarioDto usuarioDto, Long id) throws UsuarioNotFoundException {
+    public UsuarioDto updateUsuario(UsuarioDto usuarioDto, Long id) throws UsuarioNotFoundException, BadRequestException {
         if (usuarioRepository.existsById(id) == true) {
+            // O email é único: não deixa trocar para um email que já pertence a outro usuário
+            Optional<UsuarioEntity> donoDoEmail = usuarioRepository.findByEmail(usuarioDto.getEmail());
+            if (donoDoEmail.isPresent() && !donoDoEmail.get().getUsuarioId().equals(id)) {
+                throw new BadRequestException("Já existe usuário cadastrado com esse email");
+            }
+
             UsuarioEntity usuarioEntity = usuarioRepository.getReferenceById(id);
             usuarioEntity.setNome(usuarioDto.getNome());
             usuarioEntity.setEmail(usuarioDto.getEmail());

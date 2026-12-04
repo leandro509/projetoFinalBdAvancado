@@ -47,8 +47,8 @@ public class ServicoController {
     @Operation(summary = "Atualiza serviço por ID", description = "Procura na base de dados se existe um serviço cadastrado com esse Id, se não houver retorna uma exceção e se houver atualiza o serviço com os novos dados.")
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public ServicoDto updateServico(@Valid @PathVariable Long id,
-                                    @RequestBody ServicoDto servico) throws ServicoNotFoundException {
+    public ServicoDto updateServico(@PathVariable Long id,
+                                    @Valid @RequestBody ServicoDto servico) throws ServicoNotFoundException {
 
         return servicoService.updateServico(servico, id);
     }

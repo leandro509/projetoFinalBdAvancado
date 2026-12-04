@@ -106,4 +106,23 @@ class AgendamentoServiceTest {
         verify(agendamentoRepository).save(salvo.capture());
         assertEquals(1, salvo.getValue().getServicos().size());
     }
+
+    // Correção 4: data com nanossegundos é normalizada para milissegundos (precisão do MongoDB)
+    @Test
+    void createAgendamento_dataComNanossegundos_normalizaParaMilissegundos() throws Exception {
+        LocalDateTime dataComNanos = LocalDateTime.of(2026, 12, 10, 14, 0, 0, 123_456_789);
+        LocalDateTime dataEmMillis = LocalDateTime.of(2026, 12, 10, 14, 0, 0, 123_000_000);
+        when(petRepository.findById(1L)).thenReturn(Optional.of(PetEntity.builder().petId(1L).build()));
+        when(agendamentoRepository.findByDataAndPetPetId(dataEmMillis, 1L)).thenReturn(List.of());
+
+        agendamentoService.createAgendamento(AgendamentoDto.builder()
+                .data(dataComNanos)
+                .petId(1L)
+                .servicoIds(List.of(1L))
+                .build());
+
+        ArgumentCaptor<AgendamentoEntity> salvo = ArgumentCaptor.forClass(AgendamentoEntity.class);
+        verify(agendamentoRepository).save(salvo.capture());
+        assertEquals(dataEmMillis, salvo.getValue().getData());
+    }
 }

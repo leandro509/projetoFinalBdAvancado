@@ -1,6 +1,7 @@
 package com.leandro.projeto_petshop_web.handler;
 
 import com.leandro.projeto_petshop_web.exception.*;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.nio.file.AccessDeniedException;
+import java.util.NoSuchElementException;
 
 
 @ControllerAdvice
@@ -72,6 +74,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private ResponseEntity<ErrorResponse> handleNotFoundException(NotFoundException ex) {
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .message(ex.getMessage())
+                .status(HttpStatus.NOT_FOUND.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+    // Índice único do MongoDB violado (ex.: email repetido): antes virava erro 500
+    @ExceptionHandler(DuplicateKeyException.class)
+    private ResponseEntity<ErrorResponse> handleDuplicateKeyException(DuplicateKeyException ex) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message("Já existe um registro com esse valor, que deve ser único (ex.: email)")
+                .status(HttpStatus.BAD_REQUEST.value())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
+    }
+
+    // getReferenceById (BaseRepository) com id inexistente: antes virava erro 500
+    @ExceptionHandler(NoSuchElementException.class)
+    private ResponseEntity<ErrorResponse> handleNoSuchElementException(NoSuchElementException ex) {
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message("Registro não encontrado")
                 .status(HttpStatus.NOT_FOUND.value())
                 .build();
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);

@@ -52,8 +52,8 @@ public class AgendamentoController {
     @Operation(summary = "Atualiza agedamento por ID", description = "Procura na base de dados se existe um agendamento cadastrado com esse Id, se não houver retorna uma exceção e se houver atualiza os dados do agendamento.")
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.CREATED)
-    public void updateAgendamento(@Valid @PathVariable Long id,
-                                                @RequestBody AgendamentoDto agendamento) throws BadRequestException, ServicoNotFoundException, AgendamentoNotFoundException, PetNotFoundException {
+    public void updateAgendamento(@PathVariable Long id,
+                                                @Valid @RequestBody AgendamentoDto agendamento) throws BadRequestException, ServicoNotFoundException, AgendamentoNotFoundException, PetNotFoundException {
         agendamentoService.updateAgendamento(agendamento, id);
     }
 

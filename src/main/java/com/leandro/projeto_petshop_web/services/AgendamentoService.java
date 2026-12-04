@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,6 +27,8 @@ public class AgendamentoService {
     private final ServicoRepository servicoRepository;
 
     public AgendamentoDto createAgendamento(AgendamentoDto agendamentoDto) throws PetNotFoundException, BadRequestException, ServicoNotFoundException {
+        // O MongoDB guarda datas com precisão de milissegundos: normaliza antes de comparar e salvar
+        agendamentoDto.setData(agendamentoDto.getData().truncatedTo(ChronoUnit.MILLIS));
         Set<ServicoEntity> servicos = new HashSet<>();
 
         PetEntity petEntity = petRepository.findById(agendamentoDto.getPetId())
@@ -57,6 +60,8 @@ public class AgendamentoService {
     }
 
     public AgendamentoDto updateAgendamento(AgendamentoDto agendamentoDto, Long id) throws AgendamentoNotFoundException, BadRequestException, PetNotFoundException, ServicoNotFoundException {
+        // O MongoDB guarda datas com precisão de milissegundos: normaliza antes de comparar e salvar
+        agendamentoDto.setData(agendamentoDto.getData().truncatedTo(ChronoUnit.MILLIS));
 
         AgendamentoEntity agendamento = agendamentoRepository.findById(id)
                 .orElseThrow(() -> new AgendamentoNotFoundException());

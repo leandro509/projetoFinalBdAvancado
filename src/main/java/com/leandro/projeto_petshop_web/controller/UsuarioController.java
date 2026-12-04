@@ -2,6 +2,7 @@
 package com.leandro.projeto_petshop_web.controller;
 
 import com.leandro.projeto_petshop_web.dto.UsuarioDto;
+import com.leandro.projeto_petshop_web.exception.BadRequestException;
 import com.leandro.projeto_petshop_web.exception.UsuarioNotFoundException;
 import com.leandro.projeto_petshop_web.services.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,8 +44,8 @@ public class UsuarioController {
     @PreAuthorize("#id == authentication.principal.id or hasRole('ADMIN')")
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public UsuarioDto updateUsuario(@Valid @PathVariable Long id,
-                               @RequestBody UsuarioDto usuario) throws UsuarioNotFoundException {
+    public UsuarioDto updateUsuario(@PathVariable Long id,
+                               @Valid @RequestBody UsuarioDto usuario) throws UsuarioNotFoundException, BadRequestException {
 
         return usuarioService.updateUsuario(usuario, id);
     }
