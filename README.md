@@ -228,18 +228,23 @@ export MONGODB_URI="mongodb+srv://usuario:senha@cluster.mongodb.net/sistema_pets
 
 > **Importante:** não coloque credenciais reais no repositório. Utilize variáveis de ambiente para informações sensíveis.
 
-### 4. Configure as variáveis do JWT
+### 4. Configure as variáveis de ambiente
 
-A aplicação utiliza configurações relacionadas à autenticação JWT.
+As informações sensíveis ficam fora do código, em variáveis de ambiente:
 
-Exemplo:
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `JWT_KEY` | Sim | Chave secreta usada para assinar os tokens JWT. Mínimo de 32 caracteres. |
+| `MONGODB_URI` | Não | Connection string do MongoDB. Padrão: `mongodb://localhost:27017/sistema_petshop`. Para o MongoDB Atlas, use a string do cluster com `/sistema_petshop` antes do `?`. |
+| `JWT_EXPIRATION` | Não | Tempo de validade do token em milissegundos. Padrão: `900000` (15 minutos). |
 
-```yaml
-jwt:
-  expiration: ${JWT_EXPIRATION:900000}
+Para gerar uma chave aleatória no PowerShell:
+
+```powershell
+[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
 ```
 
-A variável `JWT_EXPIRATION` pode ser configurada como variável de ambiente.
+No IntelliJ, configure as variáveis em *Run → Edit Configurations → Environment variables*, sem marcar *Store as project file*.
 
 ### 5. Execute a aplicação
 

@@ -3,6 +3,7 @@ package com.leandro.projeto_petshop_web.handler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/teste/duplicado")
         void duplicado() {
             throw new DuplicateKeyException("E11000 duplicate key error collection: usuarios index: email");
+        }
+
+        @GetMapping("/teste/negado")
+        void negado() {
+            throw new AccessDeniedException("Access Denied");
         }
 
         @GetMapping("/teste/inexistente")
@@ -54,5 +60,13 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(get("/teste/inexistente"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    // Import corrigido: o handler agora trata a AccessDeniedException do Spring Security
+    @Test
+    void accessDenied_devolve403() throws Exception {
+        mockMvc.perform(get("/teste/negado"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 }

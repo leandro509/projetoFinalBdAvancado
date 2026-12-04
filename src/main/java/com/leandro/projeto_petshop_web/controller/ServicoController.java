@@ -1,6 +1,7 @@
 package com.leandro.projeto_petshop_web.controller;
 
 import com.leandro.projeto_petshop_web.dto.ServicoDto;
+import com.leandro.projeto_petshop_web.exception.BadRequestException;
 import com.leandro.projeto_petshop_web.exception.NotFoundException;
 import com.leandro.projeto_petshop_web.exception.ServicoNotFoundException;
 import com.leandro.projeto_petshop_web.services.ServicoService;
@@ -40,13 +41,13 @@ public class ServicoController {
     @Operation(summary = "Cria serviço", description = "Procura na base de dados se existe um serviço cadastrado com esse nome, se houver retorna uma exceção e se não houver adiciona o serviço no banco de dados.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ServicoDto createServico(@Valid @RequestBody ServicoDto servico) throws ServicoNotFoundException {
+    public ServicoDto createServico(@Valid @RequestBody ServicoDto servico) throws BadRequestException {
         return servicoService.createServico(servico);
     }
 
     @Operation(summary = "Atualiza serviço por ID", description = "Procura na base de dados se existe um serviço cadastrado com esse Id, se não houver retorna uma exceção e se houver atualiza o serviço com os novos dados.")
     @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.OK)
     public ServicoDto updateServico(@PathVariable Long id,
                                     @Valid @RequestBody ServicoDto servico) throws ServicoNotFoundException {
 

@@ -6,14 +6,14 @@ import com.leandro.projeto_petshop_web.database.model.UsuarioEntity;
 import com.leandro.projeto_petshop_web.database.repository.PetRepository;
 import com.leandro.projeto_petshop_web.database.repository.UsuarioRepository;
 import com.leandro.projeto_petshop_web.dto.PetDto;
-import com.leandro.projeto_petshop_web.exception.NotFoundException;
 import com.leandro.projeto_petshop_web.exception.PetNotFoundException;
 import com.leandro.projeto_petshop_web.exception.UsuarioNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 
 @Service
@@ -38,10 +38,11 @@ public class PetService {
 
         petRepository.save(novoPet);
 
+        petDto.setId(novoPet.getPetId());
         return petDto;
     }
 
-    public PetDto updatePet(PetDto petDto, Long id) throws PetNotFoundException {
+    public PetDto updatePet(PetDto petDto, Long id) throws PetNotFoundException, UsuarioNotFoundException {
         if (petRepository.existsById(id) == true) {
             PetEntity petEntity = petRepository.getReferenceById(id);
             petEntity.setNome(petDto.getNome());
@@ -49,68 +50,32 @@ public class PetService {
             petEntity.setTipo(petDto.getTipo());
             petEntity.setSexo(petDto.getSexo());
 
-            if(petDto.getUsuarioId() != null && petDto.getUsuarioId() != petEntity.getUsuario().getUsuarioId()){
-                Optional<UsuarioEntity> usuarioPet = usuarioRepository.findById(petDto.getUsuarioId());
-                petEntity.setUsuario(usuarioPet.get());
+            // Objects.equals compara o valor dos Long (o != comparava a referência do objeto)
+            Long donoAtual = petEntity.getUsuario() != null ? petEntity.getUsuario().getUsuarioId() : null;
+            if (petDto.getUsuarioId() != null && !Objects.equals(petDto.getUsuarioId(), donoAtual)) {
+                UsuarioEntity novoDono = usuarioRepository.findById(petDto.getUsuarioId())
+                        .orElseThrow(() -> new UsuarioNotFoundException());
+                petEntity.setUsuario(novoDono);
             }
 
             petRepository.save(petEntity);
         } else {
             throw new PetNotFoundException();
         }
+        petDto.setId(id);
         return petDto;
     }
 
     public PetDto findPetById(Long id) throws PetNotFoundException {
         PetEntity pet = petRepository.findById(id).orElseThrow(() -> new PetNotFoundException());
-        List<Long> agendamentosPet = new ArrayList<>();
-        PetDto petAchado = new PetDto();
-        petAchado.setTipo(pet.getTipo());
-        petAchado.setSexo(pet.getSexo());
-        petAchado.setRaca(pet.getRaca());
-        petAchado.setNome(pet.getNome());
-
-        if (pet.getUsuario() != null) {
-            petAchado.setUsuarioId(pet.getUsuario().getUsuarioId());
-        }
-
-        if (pet.getAgendamentos() != null) {
-            for (AgendamentoEntity agendamento : pet.getAgendamentos()) {
-                agendamentosPet.add(agendamento.getId());
-            }
-        }
-
-        return petAchado;
+        return toDto(pet);
     }
 
-    public List<PetDto> findAllPets() throws PetNotFoundException {
-
-        if(petRepository.findAll().isEmpty()) {
-            throw new PetNotFoundException();
-        }
-
+    public List<PetDto> findAllPets() {
         List<PetDto> petDtos = new ArrayList<>();
         for (PetEntity petEntity : petRepository.findAll()) {
-            PetDto petAchado = new PetDto();
-            petAchado.setTipo(petEntity.getTipo());
-            petAchado.setSexo(petEntity.getSexo());
-            petAchado.setRaca(petEntity.getRaca());
-            petAchado.setNome(petEntity.getNome());
-
-            if (petEntity.getUsuario() != null) {
-                petAchado.setUsuarioId(petEntity.getUsuario().getUsuarioId());
-            }
-
-            if (petEntity.getAgendamentos() != null) {
-                List<Long> agendamentosPet = new ArrayList<>();
-                for (AgendamentoEntity agendamento : petEntity.getAgendamentos()) {
-                    agendamentosPet.add(agendamento.getId());
-                }
-                petAchado.setAgendamentosIds(agendamentosPet);
-            }
-            petDtos.add(petAchado);
+            petDtos.add(toDto(petEntity));
         }
-
         return petDtos;
     }
 
@@ -122,5 +87,25 @@ public class PetService {
         }
     }
 
+    private PetDto toDto(PetEntity petEntity) {
+        PetDto petAchado = new PetDto();
+        petAchado.setId(petEntity.getPetId());
+        petAchado.setTipo(petEntity.getTipo());
+        petAchado.setSexo(petEntity.getSexo());
+        petAchado.setRaca(petEntity.getRaca());
+        petAchado.setNome(petEntity.getNome());
 
+        if (petEntity.getUsuario() != null) {
+            petAchado.setUsuarioId(petEntity.getUsuario().getUsuarioId());
+        }
+
+        List<Long> agendamentosPet = new ArrayList<>();
+        if (petEntity.getAgendamentos() != null) {
+            for (AgendamentoEntity agendamento : petEntity.getAgendamentos()) {
+                agendamentosPet.add(agendamento.getId());
+            }
+        }
+        petAchado.setAgendamentosIds(agendamentosPet);
+        return petAchado;
+    }
 }

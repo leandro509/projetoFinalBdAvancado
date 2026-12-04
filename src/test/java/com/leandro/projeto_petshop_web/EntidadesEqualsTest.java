@@ -1,5 +1,6 @@
 package com.leandro.projeto_petshop_web;
 
+import com.leandro.projeto_petshop_web.database.model.AgendamentoEntity;
 import com.leandro.projeto_petshop_web.database.model.RolesEntity;
 import com.leandro.projeto_petshop_web.database.model.ServicoEntity;
 import org.junit.jupiter.api.Test;
@@ -37,5 +38,20 @@ class EntidadesEqualsTest {
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertNotEquals(RolesEntity.builder().build(), RolesEntity.builder().build());
+    }
+
+    // Item 13: agendamentos são comparados pelo id, com hashCode coerente e sem erro com null
+    @Test
+    void agendamento_comparadoPeloId() {
+        java.time.LocalDateTime mesmaData = java.time.LocalDateTime.of(2026, 12, 10, 14, 0);
+        AgendamentoEntity a = AgendamentoEntity.builder().id(1L).data(mesmaData).build();
+        AgendamentoEntity b = AgendamentoEntity.builder().id(1L).data(mesmaData).build();
+        AgendamentoEntity outroPetMesmaData = AgendamentoEntity.builder().id(2L).data(mesmaData).build();
+
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        assertNotEquals(a, outroPetMesmaData);
+        assertFalse(a.equals(null));
+        assertFalse(a.equals("texto"));
     }
 }

@@ -7,6 +7,7 @@ import com.leandro.projeto_petshop_web.database.repository.AgendamentoRepository
 import com.leandro.projeto_petshop_web.database.repository.PetRepository;
 import com.leandro.projeto_petshop_web.database.repository.ServicoRepository;
 import com.leandro.projeto_petshop_web.dto.AgendamentoDto;
+import com.leandro.projeto_petshop_web.exception.BadRequestException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,9 +21,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,7 +51,7 @@ class AgendamentoServiceTest {
     @BeforeEach
     void configurarServicos() {
         // Simula o MongoDB: cada busca cria um objeto novo com o mesmo id
-        when(servicoRepository.findById(anyLong())).thenAnswer(invocacao -> {
+        lenient().when(servicoRepository.findById(anyLong())).thenAnswer(invocacao -> {
             Long id = invocacao.getArgument(0);
             return Optional.of(ServicoEntity.builder()
                     .servicoId(id)
@@ -124,5 +128,49 @@ class AgendamentoServiceTest {
         ArgumentCaptor<AgendamentoEntity> salvo = ArgumentCaptor.forClass(AgendamentoEntity.class);
         verify(agendamentoRepository).save(salvo.capture());
         assertEquals(dataEmMillis, salvo.getValue().getData());
+    }
+
+    // Item 6: atualizar mantendo a mesma data não pode acusar conflito consigo mesmo
+    @Test
+    void updateAgendamento_mesmaData_naoConflitaConsigoMesmo() {
+        LocalDateTime data = LocalDateTime.of(2026, 12, 10, 14, 0);
+        AgendamentoEntity existente = AgendamentoEntity.builder().id(1L).data(data).servicos(new HashSet<>()).build();
+        when(agendamentoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(petRepository.findById(1L)).thenReturn(Optional.of(PetEntity.builder().petId(1L).build()));
+        when(agendamentoRepository.findByDataAndPetPetId(data, 1L)).thenReturn(List.of(existente));
+
+        assertDoesNotThrow(() -> agendamentoService.updateAgendamento(
+                AgendamentoDto.builder().data(data).petId(1L).servicoIds(List.of(1L)).build(), 1L));
+    }
+
+    // Item 6: conflito com OUTRO agendamento continua sendo bloqueado
+    @Test
+    void updateAgendamento_dataDeOutroAgendamento_lancaBadRequest() {
+        LocalDateTime data = LocalDateTime.of(2026, 12, 10, 14, 0);
+        AgendamentoEntity existente = AgendamentoEntity.builder().id(1L).data(data.minusDays(1)).servicos(new HashSet<>()).build();
+        AgendamentoEntity outro = AgendamentoEntity.builder().id(2L).data(data).servicos(new HashSet<>()).build();
+        when(agendamentoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        when(petRepository.findById(1L)).thenReturn(Optional.of(PetEntity.builder().petId(1L).build()));
+        when(agendamentoRepository.findByDataAndPetPetId(data, 1L)).thenReturn(List.of(outro));
+
+        assertThrows(BadRequestException.class, () -> agendamentoService.updateAgendamento(
+                AgendamentoDto.builder().data(data).petId(1L).servicoIds(List.of(1L)).build(), 1L));
+    }
+
+    // Itens 7 e 8: a busca devolve o id do agendamento e o id do PET (antes vinha o id do agendamento)
+    @Test
+    void findAgendamentoById_devolveIdDoPetEIdDoAgendamento() throws Exception {
+        AgendamentoEntity agendamento = AgendamentoEntity.builder()
+                .id(5L)
+                .data(LocalDateTime.of(2026, 12, 10, 14, 0))
+                .pet(PetEntity.builder().petId(9L).build())
+                .servicos(new HashSet<>())
+                .build();
+        when(agendamentoRepository.findById(5L)).thenReturn(Optional.of(agendamento));
+
+        AgendamentoDto dto = agendamentoService.findAgendamentoById(5L);
+
+        assertEquals(5L, dto.getId());
+        assertEquals(9L, dto.getPetId());
     }
 }

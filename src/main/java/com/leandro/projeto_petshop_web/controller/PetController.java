@@ -45,9 +45,9 @@ public class PetController {
 
     @Operation(summary = "Altera Pet por ID", description = "Procura na base de dados se existe um pet cadastrado com esse Id,se houver altera o pet com os dados passado no body do json e se não houver retorna uma exceção.")
     @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.OK)
     public PetDto updatePet(@PathVariable Long id,
-                                @Valid @RequestBody PetDto pet) throws PetNotFoundException {
+                                @Valid @RequestBody PetDto pet) throws PetNotFoundException, UsuarioNotFoundException {
 
         return petService.updatePet(pet, id);
     }

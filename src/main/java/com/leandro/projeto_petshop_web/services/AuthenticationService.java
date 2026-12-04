@@ -31,7 +31,8 @@ public class AuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final TokenProvider tokenProvider;
 
-    @Value("${JWT_EXPIRATION}")
+    // Lê a propriedade do application.yaml, que já tem valor padrão (15 minutos)
+    @Value("${jwt.expiration}")
     private long expirationTime;
 
     public UsuarioDto registrarUsuario(UsuarioDto usuarioDto) throws BadRequestException {
@@ -47,14 +48,17 @@ public class AuthenticationService {
                         .nome((Roles.ROLE_USER.name()))
                         .build()));
 
-        usuarioRepository.save(UsuarioEntity.builder()
+        UsuarioEntity usuarioSalvo = UsuarioEntity.builder()
                 .nome(usuarioDto.getNome())
                 .email(usuarioDto.getEmail())
                 .roles(Set.of(role))
                 .senha(passwordEncoder.encode(usuarioDto.getSenha()))
                 .numeroTelefone(usuarioDto.getNumeroTelefone())
-                .build());
+                .build();
+        usuarioRepository.save(usuarioSalvo);
 
+        usuarioDto.setId(usuarioSalvo.getUsuarioId());
+        usuarioDto.setRoles(Set.of(role.getAuthority()));
         return usuarioDto;
     }
 

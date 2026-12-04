@@ -33,13 +33,22 @@ public class AgendamentoEntity {
     @DocumentReference
     private Set<ServicoEntity> servicos =  new HashSet<>();
 
+    // Mesma regra de ServicoEntity e RolesEntity: agendamentos com o mesmo id são o mesmo agendamento.
+    // O equals antigo comparava só a data (agendamentos de pets diferentes no mesmo horário ficavam "iguais"),
+    // não tinha hashCode e quebrava com null ou outro tipo de objeto.
     @Override
     public boolean equals(Object obj) {
-
-        if(this.data.equals(((AgendamentoEntity)obj).data)) {
+        if (this == obj) {
             return true;
         }
+        if (!(obj instanceof AgendamentoEntity outro)) {
+            return false;
+        }
+        return id != null && id.equals(outro.getId());
+    }
 
-        return super.equals(obj);
+    @Override
+    public int hashCode() {
+        return id != null ? id.hashCode() : System.identityHashCode(this);
     }
 }

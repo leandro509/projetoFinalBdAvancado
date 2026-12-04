@@ -2,13 +2,13 @@ package com.leandro.projeto_petshop_web.services;
 
 import com.leandro.projeto_petshop_web.database.model.PetEntity;
 import com.leandro.projeto_petshop_web.database.model.UsuarioEntity;
-import com.leandro.projeto_petshop_web.database.repository.ServicoRepository;
 import com.leandro.projeto_petshop_web.database.repository.UsuarioRepository;
 import com.leandro.projeto_petshop_web.dto.UsuarioDto;
 import com.leandro.projeto_petshop_web.exception.BadRequestException;
 import com.leandro.projeto_petshop_web.exception.UsuarioNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -22,20 +22,7 @@ import java.util.stream.Collectors;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
-
-    /*
-    public UsuarioDto createUsuario(UsuarioDto usuarioDto) {
-        UsuarioEntity novoUsuario = UsuarioEntity.builder()
-                .nome(usuarioDto.getNome())
-                .email(usuarioDto.getEmail())
-                .senha(usuarioDto.getSenha())
-                .numeroTelefone(usuarioDto.getNumeroTelefone())
-                .build();
-        usuarioRepository.save(novoUsuario);
-        return usuarioDto;
-    }
-
-     */
+    private final PasswordEncoder passwordEncoder;
 
     public UsuarioDto updateUsuario(UsuarioDto usuarioDto, Long id) throws UsuarioNotFoundException, BadRequestException {
         if (usuarioRepository.existsById(id) == true) {
@@ -48,9 +35,12 @@ public class UsuarioService {
             UsuarioEntity usuarioEntity = usuarioRepository.getReferenceById(id);
             usuarioEntity.setNome(usuarioDto.getNome());
             usuarioEntity.setEmail(usuarioDto.getEmail());
-            usuarioEntity.setSenha(usuarioDto.getSenha());
+            // Criptografa como no cadastro; antes a senha era gravada em texto puro e o login quebrava
+            usuarioEntity.setSenha(passwordEncoder.encode(usuarioDto.getSenha()));
             usuarioEntity.setNumeroTelefone(usuarioDto.getNumeroTelefone());
             usuarioRepository.save(usuarioEntity);
+
+            usuarioDto.setId(id);
             return usuarioDto;
         } else {
             throw new UsuarioNotFoundException();
@@ -59,44 +49,13 @@ public class UsuarioService {
 
     public UsuarioDto findUsuarioById(Long id) throws UsuarioNotFoundException {
         UsuarioEntity usuarioEntity = usuarioRepository.findById(id).orElseThrow(() -> new UsuarioNotFoundException());
-        UsuarioDto usuarioDto = new UsuarioDto();
-        Set<String> roles = usuarioEntity.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .collect(Collectors.toSet());
-        usuarioDto.setRoles(roles);
-        usuarioDto.setNome(usuarioEntity.getNome());
-        usuarioDto.setEmail(usuarioEntity.getEmail());
-        usuarioDto.setSenha(usuarioEntity.getSenha());
-        usuarioDto.setNumeroTelefone(usuarioEntity.getNumeroTelefone());
-        return usuarioDto;
+        return toDto(usuarioEntity);
     }
 
-    public List<UsuarioDto> findAllUsuarios() throws UsuarioNotFoundException {
-
-        if(usuarioRepository.findAll().isEmpty()) {
-            throw new UsuarioNotFoundException();
-        }
-
+    public List<UsuarioDto> findAllUsuarios() {
         List<UsuarioDto> usuarioDtos = new ArrayList<>();
         for (UsuarioEntity usuarioEntity : usuarioRepository.findAll()) {
-            UsuarioDto usuarioDto = new UsuarioDto();
-            Set<String> roles = usuarioEntity.getAuthorities().stream()
-                    .map(GrantedAuthority::getAuthority)
-                    .collect(Collectors.toSet());
-            usuarioDto.setRoles(roles);
-            usuarioDto.setNome(usuarioEntity.getNome());
-            usuarioDto.setEmail(usuarioEntity.getEmail());
-            usuarioDto.setSenha(usuarioEntity.getSenha());
-            usuarioDto.setNumeroTelefone(usuarioEntity.getNumeroTelefone());
-
-            if (usuarioEntity.getPets() != null) {
-                List<Long> petIds = new ArrayList<>();
-                for (PetEntity petsUsuario : usuarioEntity.getPets()) {
-                    petIds.add(petsUsuario.getPetId());
-                }
-                usuarioDto.setPetIds(petIds);
-            }
-            usuarioDtos.add(usuarioDto);
+            usuarioDtos.add(toDto(usuarioEntity));
         }
         return usuarioDtos;
     }
@@ -107,5 +66,27 @@ public class UsuarioService {
         } else {
             throw new UsuarioNotFoundException();
         }
+    }
+
+    // A senha (mesmo criptografada) nunca entra na resposta
+    private UsuarioDto toDto(UsuarioEntity usuarioEntity) {
+        UsuarioDto usuarioDto = new UsuarioDto();
+        usuarioDto.setId(usuarioEntity.getUsuarioId());
+        Set<String> roles = usuarioEntity.getRoles() == null ? Set.of() : usuarioEntity.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+        usuarioDto.setRoles(roles);
+        usuarioDto.setNome(usuarioEntity.getNome());
+        usuarioDto.setEmail(usuarioEntity.getEmail());
+        usuarioDto.setNumeroTelefone(usuarioEntity.getNumeroTelefone());
+
+        List<Long> petIds = new ArrayList<>();
+        if (usuarioEntity.getPets() != null) {
+            for (PetEntity petsUsuario : usuarioEntity.getPets()) {
+                petIds.add(petsUsuario.getPetId());
+            }
+        }
+        usuarioDto.setPetIds(petIds);
+        return usuarioDto;
     }
 }

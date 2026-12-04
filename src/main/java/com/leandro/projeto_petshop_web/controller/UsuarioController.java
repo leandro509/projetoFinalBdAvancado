@@ -33,7 +33,7 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Procura usuário por ID", description = "Procura na base de dados se existe um usuário cadastrado com esse Id, se não houver retorna uma exceção e se houver o usuário é retornado. ADMINS conseguem buscar qualquer usuário e USERS só conseguem buscar o seu próprio cadastro.")
-    @PreAuthorize("#id == authentication.principal.id or hasRole('ADMIN')")
+    @PreAuthorize("#id == authentication.principal.usuarioId or hasRole('ADMIN')")
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public UsuarioDto findUsuarioById(@PathVariable Long id) throws UsuarioNotFoundException {
@@ -41,9 +41,9 @@ public class UsuarioController {
     }
 
     @Operation(summary = "Atualiza usuário por ID", description = "Procura na base de dados se existe um usuário cadastrado com esse Id, se não houver retorna uma exceção e se houver os dados do usuário são alterados. ADMINS conseguem atualizar os dados de qualquer usuário e USERS só conseguem atualizar o seu próprio cadastro.")
-    @PreAuthorize("#id == authentication.principal.id or hasRole('ADMIN')")
+    @PreAuthorize("#id == authentication.principal.usuarioId or hasRole('ADMIN')")
     @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.OK)
     public UsuarioDto updateUsuario(@PathVariable Long id,
                                @Valid @RequestBody UsuarioDto usuario) throws UsuarioNotFoundException, BadRequestException {
 

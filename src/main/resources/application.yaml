@@ -13,4 +13,5 @@ logging:
     org.springframework.data.mongodb.core.MongoTemplate: DEBUG
 jwt:
   expiration: ${JWT_EXPIRATION:900000} #15 minutos
-  key: ${JWT_KEY:Nthw0hJvUrXFdx9IljRNOm=!EuWMn3!bMP9&sLgS7qY-4C7DOQi5G0Sa6eS#tB!!4p#3HGZcGtFy8oMf=pAYQscrq7C=m3Sp=Qauuy0ZzJ7v3xN8CCa&88Jv7&vLaGfigC=dG-oeA0onlsEozlpV5UE4=Nbk8Vh4nPb4N!LVpbhFFb=mZqnoDVbWY!l=MUvQoCfdQa0t3T3a_9#che$&BASUQEvv90AQKC=J_4Ss6XyKPC&p26OX1GWk#a2JsdUeIiGihxSclZfR51BZuBJC!zPkEr8iQPfT5eJ8FLpdS3761!!HutN&qAj$!DPb-alTf-2!w=PxknDVgoSepnFEE_zs}
+  # Chave secreta do token: vem só da variável de ambiente JWT_KEY (mínimo de 32 caracteres)
+  key: ${JWT_KEY}
